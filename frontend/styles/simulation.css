@@ -11,6 +11,11 @@
   --door: #f6c9ad;
   --person: #1f5f7a;
   --edge: #7f98a4;
+  --coat-0: #1f5f7a;
+  --coat-1: #a02c5a;
+  --coat-2: #2f6b3a;
+  --coat-3: #7a5200;
+  --coat-4: #4b3f9e;
   --raise: inset 0 1px 0 #ffffff, 0 1px 2px rgb(33 74 94 / 0.12), 0 22px 40px -26px rgb(33 74 94 / 0.55);
 }
 
@@ -26,6 +31,11 @@
   --door: #7b3b1a;
   --person: #8fd0ea;
   --edge: #6d858f;
+  --coat-0: #8fd0ea;
+  --coat-1: #f59dbf;
+  --coat-2: #93d6a0;
+  --coat-3: #f0c36a;
+  --coat-4: #b9b0f7;
   --raise: inset 0 1px 0 rgb(255 255 255 / 0.06), 0 22px 40px -26px #000000;
 }
 
@@ -225,12 +235,102 @@ body {
 .building-scroll {
   max-height: 860px;
   overflow: auto;
+  container-type: inline-size;
 }
 
 .building-body {
+  --floors: clamp(142px, 38cqw, 270px);
+  --gutter: clamp(6px, 1vw, 16px);
+  --tall: calc(var(--fh) * 0.5);
+  position: relative;
   display: grid;
-  grid-template-columns: clamp(118px, 26%, 200px) 1fr;
+  grid-template-columns: var(--floors) 1fr;
   min-width: 100%;
+}
+
+/* People. Each one keeps a coat colour from the floor, into the lift and out again. */
+.person {
+  flex: 0 1 calc(var(--tall) * 0.5);
+  min-width: 0;
+  height: var(--tall);
+  overflow: visible;
+  fill: currentColor;
+}
+
+.coat-0 { color: var(--coat-0); }
+.coat-1 { color: var(--coat-1); }
+.coat-2 { color: var(--coat-2); }
+.coat-3 { color: var(--coat-3); }
+.coat-4 { color: var(--coat-4); }
+
+.leg {
+  transform-box: fill-box;
+  transform-origin: top;
+}
+
+.crowd {
+  display: flex;
+  flex: 1;
+  flex-wrap: wrap;
+  align-self: end;
+  justify-content: end;
+  gap: 0 2px;
+  height: var(--tall);
+  margin-right: 6px;
+  overflow: hidden;
+}
+
+.crowd .person {
+  flex-shrink: 0;
+}
+
+.walker {
+  position: absolute;
+  bottom: calc((var(--at) - 1) * var(--fh) + 1px);
+  left: 0;
+  z-index: 2;
+  display: flex;
+  width: calc(var(--tall) * 0.5);
+  pointer-events: none;
+  --lift-x: calc(var(--floors) + var(--gutter) + var(--lane) * (100cqw - var(--floors) - 2 * var(--gutter)));
+  --hall: calc(var(--floors) - 50px);
+  animation: cross 0.9s linear both;
+}
+
+.walker.leaving {
+  animation-direction: reverse;
+}
+
+.walking .leg {
+  animation: step 0.24s ease-in-out infinite alternate;
+}
+
+.walking .leg:last-child {
+  animation-direction: alternate-reverse;
+}
+
+@keyframes cross {
+  from {
+    transform: translateX(var(--hall));
+    opacity: 0;
+  }
+  15%,
+  85% {
+    opacity: 1;
+  }
+  to {
+    transform: translateX(var(--lift-x));
+    opacity: 0;
+  }
+}
+
+@keyframes step {
+  from {
+    transform: rotate(-24deg);
+  }
+  to {
+    transform: rotate(24deg);
+  }
 }
 
 .floor {
@@ -249,6 +349,7 @@ body {
 }
 
 .floor button {
+  flex: none;
   min-height: 0;
   width: 30px;
   height: min(30px, calc(var(--fh) - 4px));
@@ -270,7 +371,7 @@ body {
 }
 
 .waiting {
-  margin-left: auto;
+  margin: 0 8px 0 auto;
   padding: 1px 9px;
   border-radius: 99px;
   background: var(--person);
@@ -284,7 +385,7 @@ body {
   grid-auto-flow: column;
   grid-auto-columns: minmax(46px, 1fr);
   gap: clamp(4px, 1vw, 14px);
-  padding: 0 clamp(6px, 1vw, 16px);
+  padding: 0 var(--gutter);
   background: repeating-linear-gradient(to bottom, transparent 0 calc(var(--fh) - 1px), var(--floor-line) calc(var(--fh) - 1px) var(--fh));
 }
 
@@ -303,54 +404,71 @@ body {
 }
 
 .cabin {
-  position: relative;
   display: flex;
-  align-items: center;
-  justify-content: center;
+  flex-direction: column;
   height: 100%;
   overflow: hidden;
   border-radius: 7px;
   background: var(--door);
   box-shadow: inset 0 0 0 2px var(--lift);
-  color: var(--text);
+}
+
+.load {
+  flex: none;
+  background: var(--lift);
+  color: var(--wall);
   font-family: var(--font-geist-mono), monospace;
-  font-size: clamp(0.6875rem, 1.2vw, 0.875rem);
+  font-size: 0.75rem;
   font-weight: 700;
+  line-height: 1.15;
+  text-align: center;
   white-space: nowrap;
 }
 
-.cabin::before,
-.cabin::after {
+.riders {
+  position: relative;
+  display: flex;
+  flex: 1;
+  align-items: end;
+  justify-content: center;
+  gap: 1px;
+  min-height: 0;
+  padding: 0 4px 2px;
+}
+
+.riders .person {
+  height: min(100%, var(--tall));
+  animation: arrive 0.25s ease-out 0.6s both;
+}
+
+@keyframes arrive {
+  from {
+    opacity: 0;
+  }
+}
+
+/* Glass doors, so the people inside stay visible between floors. */
+.riders::before,
+.riders::after {
   content: "";
   position: absolute;
   inset: 0 50% 0 0;
-  background: var(--lift);
+  border-right: 1px solid var(--lift);
+  background: color-mix(in srgb, var(--lift) 22%, transparent);
   transform-origin: left;
   transition: transform 0.45s cubic-bezier(0.32, 0.72, 0, 1);
 }
 
-.cabin::after {
+.riders::after {
   inset: 0 0 0 50%;
+  border-right: 0;
+  border-left: 1px solid var(--lift);
   transform-origin: right;
-  box-shadow: -1px 0 0 var(--door);
 }
 
-.open .cabin::before,
-.open .cabin::after {
+.open .riders::before,
+.open .riders::after {
   transform: scaleX(0.07);
-}
-
-.cabin span {
-  position: relative;
-  z-index: 1;
-  padding: 0 6px;
-  background: var(--lift);
-  color: var(--wall);
-}
-
-.open .cabin span {
-  background: transparent;
-  color: var(--text);
 }
 
 .waking {
@@ -419,6 +537,35 @@ body {
   color: var(--text-soft);
 }
 
+@container (max-width: 480px) {
+  .building-body {
+    --floors: 41cqw;
+  }
+
+  .floor {
+    gap: 0;
+    padding-left: 8px;
+  }
+
+  .floor strong {
+    width: 22px;
+  }
+
+  .floor button {
+    width: 26px;
+  }
+
+  .waiting {
+    margin-right: 4px;
+    padding-inline: 7px;
+  }
+
+  .crowd {
+    margin-right: 3px;
+    gap: 0 1px;
+  }
+}
+
 @media (min-width: 760px) {
   .layout {
     grid-template-columns: 280px 1fr;
@@ -449,8 +596,16 @@ body {
 
 @media (prefers-reduced-motion: reduce) {
   .car,
-  .cabin::before,
-  .cabin::after {
+  .riders::before,
+  .riders::after {
     transition: none;
+  }
+
+  .riders .person {
+    animation: none;
+  }
+
+  .walker {
+    display: none;
   }
 }

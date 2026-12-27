@@ -31,6 +31,7 @@ export default function ControlPanel() {
     change("numFloors", next.numFloors);
     change("requestFrequency", next.requestFrequency);
     change("peakTrafficMode", next.peakTrafficMode);
+    if (!isRunning) start();
   }
 
   return (
