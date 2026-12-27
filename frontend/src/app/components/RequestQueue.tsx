@@ -2,47 +2,29 @@
 
 import { useSimulationStore } from "@/app/stores/useSimulationStore";
 
-function RequestQueue() {
+export default function RequestQueue() {
   const { requests } = useSimulationStore();
-  //   console.log("requests",requests)
-  return (
-    <div className="request-queue card">
-      <div className="card__header">
-        <h3>Request Queue</h3>
-      </div>
-      <div className="card__body">
-        <div className="queue-list" id="queue-list">
-          {requests.length === 0 ? (
-            <div className="no-requests">No pending requests</div>
-          ) : (
-            requests.slice(0, 10).map((request, index) => {
-              const waitTime = request.waitTime / 1000;
-              const priority =
-                waitTime > 30 ? "urgent" : waitTime > 15 ? "priority" : "";
-              const assignedText = request.assigned
-                ? ` (E${request.elevatorId})`
-                : "";
+  const shown = requests.slice(0, 8);
 
-              return (
-                <div className={`queue-item ${priority}`} key={index}>
-                  <div className="request-info">
-                    <span className="request-floors">
-                      {request.originFloor} → {request.destinationFloor}
-                      {assignedText}
-                    </span>
-                    <span className="request-time">{waitTime.toFixed(1)}s</span>
-                  </div>
-                  <span className="request-direction">
-                    {request.direction === "up" ? "↑" : "↓"}
-                  </span>
-                </div>
-              );
-            })
-          )}
-        </div>
-      </div>
-    </div>
+  return (
+    <section className="panel">
+      <h2>Request queue</h2>
+      {shown.length === 0 ? (
+        <p className="soft">No one is waiting. Start the simulation, or call an elevator from any floor.</p>
+      ) : (
+        <ul className="queue">
+          {shown.map((request) => (
+            <li key={request.id}>
+              <span>
+                Floor {request.originFloor} to {request.destinationFloor}
+              </span>
+              <strong>{request.assigned && request.elevatorId !== null ? `E${request.elevatorId + 1}` : ""}</strong>
+              <span className="soft">{(request.waitTime / 1000).toFixed(0)}s</span>
+            </li>
+          ))}
+        </ul>
+      )}
+      {requests.length > shown.length && <p className="soft">and {requests.length - shown.length} more</p>}
+    </section>
   );
 }
-
-export default RequestQueue;

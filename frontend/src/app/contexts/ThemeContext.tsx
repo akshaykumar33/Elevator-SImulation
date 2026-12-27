@@ -13,7 +13,7 @@ interface ThemeContextType {
 const ThemeContext = createContext<ThemeContextType | undefined>(undefined);
 
 export const ThemeProvider = ({ children }: { children: ReactNode }) => {
-  const [theme, setTheme] = useState<Theme>("light"); // default fallback
+  const [theme, setTheme] = useState<Theme>("light");
 
   // ✅ Run only on client
   useEffect(() => {

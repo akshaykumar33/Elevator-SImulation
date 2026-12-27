@@ -31,6 +31,8 @@ export interface SimulationConfig {
 }
 
 export interface SimulationStore {
+  connected: boolean;
+  setConnected: (connected: boolean) => void;
   isRunning: boolean;
   speed: number;
   config: SimulationConfig;
@@ -58,6 +60,8 @@ export interface SimulationStore {
 }
 
 export const useSimulationStore = create<SimulationStore>((set, get) => ({
+  connected: false,
+  setConnected: (connected) => set({ connected }),
   isRunning: false,
   speed: 1,
   config: {

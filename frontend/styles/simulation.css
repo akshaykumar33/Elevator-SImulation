@@ -1,0 +1,456 @@
+/* The simulation screen: a building in daylight. Orange means "elevator" everywhere. */
+:root {
+  --sky: #d5e6ee;
+  --wall: #f7fafb;
+  --floor-line: #b9cbd4;
+  --shaft: #dfe9ee;
+  --text: #15252e;
+  --text-soft: #47606c;
+  --lift: #b8420c;
+  --lift-deep: #94330a;
+  --door: #f6c9ad;
+  --person: #1f5f7a;
+  --edge: #7f98a4;
+  --raise: inset 0 1px 0 #ffffff, 0 1px 2px rgb(33 74 94 / 0.12), 0 22px 40px -26px rgb(33 74 94 / 0.55);
+}
+
+[data-color-scheme="dark"] {
+  --sky: #10191e;
+  --wall: #1a262d;
+  --floor-line: #35474f;
+  --shaft: #131d22;
+  --text: #e8f0f3;
+  --text-soft: #a3b7c0;
+  --lift: #f0834a;
+  --lift-deep: #ff9d68;
+  --door: #7b3b1a;
+  --person: #8fd0ea;
+  --edge: #6d858f;
+  --raise: inset 0 1px 0 rgb(255 255 255 / 0.06), 0 22px 40px -26px #000000;
+}
+
+html {
+  background: var(--sky);
+}
+
+body {
+  background: var(--sky);
+  color: var(--text);
+  font-family: var(--font-geist-sans), system-ui, sans-serif;
+  letter-spacing: 0;
+}
+
+.sim {
+  max-width: 1480px;
+  margin: 0 auto;
+  padding: 16px clamp(16px, 3vw, 36px) 40px;
+}
+
+.sim p {
+  margin: 0;
+}
+
+.sim h1 {
+  font-size: clamp(1.5rem, 2.4vw, 2rem);
+  letter-spacing: -0.02em;
+  color: var(--text);
+  margin: 0;
+}
+
+.sim h2 {
+  font-size: 1.125rem;
+  letter-spacing: -0.01em;
+  color: var(--text);
+  margin: 0;
+}
+
+.sim button {
+  min-height: 44px;
+  border-radius: 12px;
+  font: inherit;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.sim :focus-visible {
+  outline: 3px solid var(--lift);
+  outline-offset: 2px;
+}
+
+.topbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px 24px;
+  margin-bottom: 20px;
+}
+
+.topbar-side {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+}
+
+.state {
+  font-weight: 600;
+}
+
+.state time {
+  margin-left: 8px;
+  font-variant-numeric: tabular-nums;
+  font-family: var(--font-geist-mono), monospace;
+}
+
+.plain {
+  padding: 0 16px;
+  border: 1px solid var(--edge);
+  background: transparent;
+  color: var(--text);
+}
+
+.plain:hover:not(:disabled) {
+  border-color: var(--lift);
+  color: var(--lift);
+}
+
+.go {
+  border: 0;
+  background: var(--lift);
+  color: var(--wall);
+}
+
+.go:hover:not(:disabled) {
+  background: var(--lift-deep);
+}
+
+.sim button:active:not(:disabled) {
+  transform: translateY(1px);
+}
+
+.sim button:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+
+.layout {
+  display: grid;
+  gap: 20px;
+  align-items: start;
+}
+
+.panel {
+  padding: 20px;
+  border-radius: 20px;
+  background: var(--wall);
+  box-shadow: var(--raise);
+}
+
+.controls {
+  display: grid;
+  gap: 20px;
+}
+
+.run-buttons,
+.speeds {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 8px;
+}
+
+.speeds,
+.scenarios {
+  border: 0;
+  padding: 0;
+  margin: 0;
+}
+
+.speeds legend,
+.scenarios legend {
+  margin-bottom: 8px;
+  font-weight: 600;
+}
+
+.speeds button[aria-pressed="true"] {
+  background: var(--text);
+  border-color: var(--text);
+  color: var(--wall);
+}
+
+.scenarios {
+  display: grid;
+  gap: 8px;
+}
+
+.scenarios button {
+  text-align: left;
+}
+
+.range span {
+  display: flex;
+  justify-content: space-between;
+  font-weight: 600;
+}
+
+.range output {
+  font-family: var(--font-geist-mono), monospace;
+}
+
+.range input {
+  width: 100%;
+  height: 32px;
+  accent-color: var(--lift);
+}
+
+.check {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-height: 44px;
+  font-weight: 600;
+}
+
+.check input {
+  width: 22px;
+  height: 22px;
+  accent-color: var(--lift);
+}
+
+/* Building. --fh is the height of one floor, set by how many floors there are. */
+.building {
+  overflow: hidden;
+  padding: 0;
+}
+
+.building-scroll {
+  max-height: 860px;
+  overflow: auto;
+}
+
+.building-body {
+  display: grid;
+  grid-template-columns: clamp(118px, 26%, 200px) 1fr;
+  min-width: 100%;
+}
+
+.floor {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  height: var(--fh);
+  padding-left: 12px;
+  border-bottom: 1px solid var(--floor-line);
+}
+
+.floor strong {
+  width: 26px;
+  font-family: var(--font-geist-mono), monospace;
+  font-variant-numeric: tabular-nums;
+}
+
+.floor button {
+  min-height: 0;
+  width: 30px;
+  height: min(30px, calc(var(--fh) - 4px));
+  padding: 0;
+  border: 0;
+  border-radius: 8px;
+  background: transparent;
+  color: var(--text-soft);
+  line-height: 1;
+}
+
+.floor button:hover:not(:disabled) {
+  background: var(--shaft);
+  color: var(--lift);
+}
+
+.floor button:disabled {
+  visibility: hidden;
+}
+
+.waiting {
+  margin-left: auto;
+  padding: 1px 9px;
+  border-radius: 99px;
+  background: var(--person);
+  color: var(--wall);
+  font-size: 0.8125rem;
+  font-weight: 700;
+}
+
+.shafts {
+  display: grid;
+  grid-auto-flow: column;
+  grid-auto-columns: minmax(46px, 1fr);
+  gap: clamp(4px, 1vw, 14px);
+  padding: 0 clamp(6px, 1vw, 16px);
+  background: repeating-linear-gradient(to bottom, transparent 0 calc(var(--fh) - 1px), var(--floor-line) calc(var(--fh) - 1px) var(--fh));
+}
+
+.shaft {
+  position: relative;
+  background: repeating-linear-gradient(to bottom, var(--shaft) 0 calc(var(--fh) - 1px), var(--floor-line) calc(var(--fh) - 1px) var(--fh));
+}
+
+.car {
+  position: absolute;
+  inset: auto 0 0;
+  height: var(--fh);
+  padding: 2px 2px 3px;
+  transform: translateY(calc((var(--at) - 1) * var(--fh) * -1));
+  transition: transform 0.8s cubic-bezier(0.4, 0, 0.2, 1);
+}
+
+.cabin {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  height: 100%;
+  overflow: hidden;
+  border-radius: 7px;
+  background: var(--door);
+  box-shadow: inset 0 0 0 2px var(--lift);
+  color: var(--text);
+  font-family: var(--font-geist-mono), monospace;
+  font-size: clamp(0.6875rem, 1.2vw, 0.875rem);
+  font-weight: 700;
+  white-space: nowrap;
+}
+
+.cabin::before,
+.cabin::after {
+  content: "";
+  position: absolute;
+  inset: 0 50% 0 0;
+  background: var(--lift);
+  transform-origin: left;
+  transition: transform 0.45s cubic-bezier(0.32, 0.72, 0, 1);
+}
+
+.cabin::after {
+  inset: 0 0 0 50%;
+  transform-origin: right;
+  box-shadow: -1px 0 0 var(--door);
+}
+
+.open .cabin::before,
+.open .cabin::after {
+  transform: scaleX(0.07);
+}
+
+.cabin span {
+  position: relative;
+  z-index: 1;
+  padding: 0 6px;
+  background: var(--lift);
+  color: var(--wall);
+}
+
+.open .cabin span {
+  background: transparent;
+  color: var(--text);
+}
+
+.waking {
+  padding: 14px 20px;
+  border-bottom: 1px solid var(--floor-line);
+  font-weight: 600;
+}
+
+.metrics {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 18px 12px;
+  margin: 16px 0 0;
+}
+
+.metrics div:first-child {
+  grid-column: 1 / -1;
+}
+
+.metrics dt {
+  color: var(--text-soft);
+  font-size: 0.9375rem;
+}
+
+.metrics dd {
+  margin: 0;
+  font-size: 1.375rem;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+
+.metrics div:first-child dd {
+  font-size: 3rem;
+  line-height: 1.1;
+  letter-spacing: -0.03em;
+}
+
+.side {
+  display: grid;
+  gap: 20px;
+}
+
+.queue {
+  margin: 12px 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.queue li {
+  display: grid;
+  grid-template-columns: 1fr auto auto;
+  gap: 14px;
+  padding: 7px 0;
+  font-variant-numeric: tabular-nums;
+}
+
+.queue li + li {
+  border-top: 1px solid var(--floor-line);
+}
+
+.queue strong {
+  color: var(--lift);
+}
+
+.soft {
+  color: var(--text-soft);
+}
+
+@media (min-width: 760px) {
+  .layout {
+    grid-template-columns: 280px 1fr;
+  }
+
+  .side {
+    grid-column: 1 / -1;
+    grid-template-columns: 1fr 1fr;
+  }
+}
+
+@media (min-width: 1180px) {
+  .layout {
+    grid-template-columns: 280px 1fr 300px;
+  }
+
+  .side {
+    grid-column: auto;
+    grid-template-columns: 1fr;
+  }
+}
+
+@media (max-width: 759px) {
+  .building {
+    order: -1;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .car,
+  .cabin::before,
+  .cabin::after {
+    transition: none;
+  }
+}
