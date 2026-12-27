@@ -48,8 +48,11 @@ export function SimulationSocketProvider({
     const socket = io(API_URL);
     socketRef.current = socket;
 
+    socket.on("disconnect", () => useSimulationStore.getState().setConnected(false));
+
     // Listen for updates from the server
     socket.on("simulation:update", (data) => {
+      useSimulationStore.getState().setConnected(true);
       if (data.elevators) setElevators(data.elevators);
       if (data.requestsQueue) setRequests(data.requestsQueue);
       if (data.metrics) setMetrics(data.metrics);
